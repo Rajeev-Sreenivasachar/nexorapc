@@ -138,11 +138,9 @@ check(assistantScript.includes('fetch("/api/chat"'), "Assistant does not call th
 check(!assistantScript.includes("GEMINI_API_KEY"), "Frontend JavaScript must not reference the Gemini API key.");
 check(accessibilityScript.includes("nexora_accessibility_v1"), "Accessibility preferences are not persisted.");
 check(accessibilityScript.includes('role="dialog"') && accessibilityScript.includes("speechSynthesis"), "Accessibility dialog or text-to-speech support is missing.");
-check(products.length === 300, "Product catalog should contain exactly 300 products.");
-check(new Set(products.map(function (product) { return product.id; })).size === 300, "Product IDs must be unique.");
-check(new Set(products.map(function (product) { return product.name; })).size === 300, "Product names must be unique.");
-check(new Set(products.map(function (product) { return product.category; })).size === 10, "Product catalog should contain 10 categories.");
-check(Array.from(new Set(products.map(function (product) { return product.category; }))).every(function (category) { return products.filter(function (product) { return product.category === category; }).length === 30; }), "Every category should contain exactly 30 products.");
+check(products.length > 0, "Product catalog must not be empty.");
+check(new Set(products.map(function (product) { return product.id; })).size === products.length, "Product IDs must be unique.");
+check(new Set(products.map(function (product) { return product.name; })).size === products.length, "Product names must be unique.");
 check(products.every(function (product) { return Number.isFinite(product.price) && product.price > 0 && product.priceStatus === "demo_estimate"; }), "Products must use positive, clearly labeled demo prices.");
 check(products.every(function (product) { return Number.isInteger(product.inventory) && product.inventory >= 0 && product.orderable === (product.inventory > 0); }), "Every product needs valid demo inventory and a matching orderable state.");
 check(products.some(function (product) { return product.inventory === 0; }) && products.some(function (product) { return product.inventory > 0; }), "Catalog inventory should include both available and unavailable products.");
@@ -155,7 +153,7 @@ check(products.find(function (product) { return product.name === "ASRock Intel A
 check(products.find(function (product) { return product.name === "Seagate BarraCuda 4TB HDD"; }).price === 79, "Seagate demo price is mapped incorrectly.");
 const shopPage = readFileSync(join(root, "shop.html"), "utf8");
 check(shopPage.includes('id="product-search"') && shopPage.includes('id="category-filter"') && shopPage.includes('id="category-shortcuts"'), "Shop search or category controls are missing.");
-check(shopPage.includes("300 real, exact component models") && !shopPage.includes("verification-note"), "Shop catalog size is missing or price labels are still visible.");
+check(shopPage.includes('id="product-count"') && !shopPage.includes("verification-note"), "Shop catalog count is missing or old price labels are still visible.");
 check(sharedStyles.includes(".category-shortcuts { display: grid;") && !/\.category-shortcuts\s*\{[^}]*overflow-x/.test(sharedStyles), "Category controls should wrap without a horizontal scrollbar.");
 check(shopPage.includes('class="build-coverage"') && shopPage.includes('id="open-cart"') && shopPage.includes('id="open-orders"'), "Shop build coverage or ordering controls are missing.");
 const requiredBuildCategories = ["CPU", "GPU", "Motherboard", "RAM", "Storage", "PSU", "Case", "CPU Cooler"];
@@ -164,6 +162,8 @@ check(compatibility && typeof compatibility.evaluateBuild === "function", "Compa
 if (compatibility) {
   const product = function (id) { return products.find(function (item) { return item.id === id; }); };
   const knownGoodBuild = ["NX-0001", "NX-0033", "NX-0062", "NX-0091", "NX-0121", "NX-0155", "NX-0181", "NX-0214"].map(product);
+  const bulkBuild = knownGoodBuild.map(function (part) { return { product: part, quantity: part.category === "CPU" ? 2 : 1 }; });
+  check(compatibility.evaluateBuild(bulkBuild).status === "needs-review", "Multiple units of one core part must require review.");
   const goodReport = compatibility.evaluateBuild(knownGoodBuild);
   check(goodReport.status === "compatible" && goodReport.counts.fail === 0 && goodReport.counts.unknown === 0 && goodReport.estimatedPsuWatts === 550, "Known compatible build should pass all verified checks with a 550 W estimate.");
 

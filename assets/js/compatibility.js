@@ -39,14 +39,21 @@
   }
 
   function evaluateBuild(inputProducts) {
-    const products = (Array.isArray(inputProducts) ? inputProducts : []).map(function (item) { return item && item.product ? item.product : item; }).filter(Boolean);
+    const lines = (Array.isArray(inputProducts) ? inputProducts : []).filter(Boolean);
+    const products = lines.map(function (item) { return item.product || item; });
+    const quantities = new Map();
+    lines.forEach(function (item) {
+      const category = (item.product || item).category;
+      const quantity = item.product && item.quantity !== undefined ? item.quantity : 1;
+      quantities.set(category, (quantities.get(category) || 0) + quantity);
+    });
     const grouped = selectByCategory(products);
     const checks = [];
 
     REQUIRED_CATEGORIES.forEach(function (category) {
       const selected = grouped[category] || [];
       if (!selected.length) checks.push(result("missing-" + category.toLowerCase().replaceAll(" ", "-"), category, "missing", category + " is required for this full-PC checklist."));
-      else if (selected.length > 1) checks.push(result("multiple-" + category.toLowerCase().replaceAll(" ", "-"), category, "unknown", "More than one " + category + " is selected. Keep one before treating this as a single build."));
+      else if (selected.length > 1 || quantities.get(category) !== 1) checks.push(result("multiple-" + category.toLowerCase().replaceAll(" ", "-"), category, "unknown", "Select one " + category + " for this single-build check."));
     });
 
     const cpu = (grouped.CPU || [])[0];

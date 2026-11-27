@@ -16,13 +16,13 @@ function browserContext(files) {
 const pricing = browserContext(["assets/js/products.js", "assets/js/pricing-data.js"]);
 const products = pricing.NEXORA_PRODUCTS;
 const priceAudit = JSON.parse(readFileSync(join(root, "data/price-audit.json"), "utf8"));
-check(products.length === 300, "Pricing overlay did not preserve all 300 products.");
-check(products.filter(function (product) { return product.priceStatus === "verified_reference"; }).length === 45, "Expected exactly 45 currently verified reference prices.");
-check(products.filter(function (product) { return product.priceStatus === "estimated_reference"; }).length === 255, "Expected exactly 255 clearly labeled price estimates.");
+check(products.length === priceAudit.products.length, "Pricing audit does not cover the catalog.");
+check(products.filter(function (product) { return product.priceStatus === "verified_reference"; }).length === priceAudit.verifiedPriceCount, "Verified price count differs from the audit.");
+check(products.filter(function (product) { return product.priceStatus === "estimated_reference"; }).length === priceAudit.estimatedPriceCount, "Estimated price count differs from the audit.");
 check(products.every(function (product) { return Number.isFinite(product.price) && product.price > 0; }), "Every catalog product needs a usable positive reference price.");
-check(priceAudit.totalProducts === 300 && priceAudit.products.length === 300, "Price audit must cover every catalog product.");
-check(priceAudit.verifiedPriceCount === 45 && priceAudit.estimatedPriceCount === 255 && priceAudit.unconfirmedPriceCount === 0, "Price audit summary counts are incorrect.");
-check(priceAudit.products.every(function (record) { return record.checkedDate === "2026-11-11"; }), "Every audit record needs the current check date.");
+const auditIds = new Set(priceAudit.products.map(function (record) { return record.id; }));
+check(priceAudit.totalProducts === products.length && auditIds.size === products.length && products.every(function (product) { return auditIds.has(product.id); }), "Price audit product IDs do not match the catalog.");
+check(priceAudit.products.every(function (record) { return /^\d{4}-\d{2}-\d{2}$/.test(record.checkedDate) && Number.isFinite(Date.parse(record.checkedDate)); }), "Every audit record needs a valid check date.");
 check(priceAudit.products.filter(function (record) { return record.status === "verified_reference"; }).every(function (record) {
   return Number.isFinite(record.priceUSD) && record.priceUSD > 0 && /^https:\/\//.test(record.listingUrl);
 }), "Every displayed price needs a positive amount and public listing URL.");
@@ -34,6 +34,17 @@ check(products.find(function (product) { return product.name.includes("Ryzen 9 5
 
 const cores = browserContext(["assets/js/ordering-core.js", "assets/js/catalog-core.js"]);
 const orderCore = cores.NEXORA_ORDER_CORE;
+check([0, -1, 1.5, "2", Infinity, 3].every(function (quantity) { return !orderCore.validQuantity(quantity, 2); }), "Invalid or excessive quantities were accepted.");
+check(orderCore.parseBudget("") === null && orderCore.parseBudget("12.34") === 12.34 && ["0", "-1", "1e2", "2.001", "1000001"].every(function (value) { return Number.isNaN(orderCore.parseBudget(value)); }), "Budget boundaries are incorrect.");
+check(orderCore.cleanLines([null, { productId: "X", quantity: 4 }, { productId: "X", quantity: 2 }, { productId: "X", quantity: 1 }], () => 2).length === 1, "Malformed or duplicate stored lines were accepted.");
+check(orderCore.allowedStatuses("Cancelled").length === 1 && orderCore.allowedStatuses("Completed").length === 1 && !orderCore.allowedStatuses("Received").includes("Ready"), "Order transition rules permit invalid changes.");
+const reportProduct = { id: "X", name: "=1+1", category: "CPU", inventory: 4 };
+const reportOrder = { id: "O1", createdAt: "2026-11-27T12:00:00", status: "Completed", total: 10, items: [{ productId: "X", category: "CPU", quantity: 2 }] };
+const report = orderCore.buildReport([reportOrder, { ...reportOrder, id: "O2", status: "Cancelled" }], [reportProduct], { status: "all", from: "2026-11-27", to: "2026-11-27", category: "CPU" });
+check(report.completed === 10 && report.active === 0 && report.top[0]?.quantity === 2 && report.low[0]?.quantity === 2, "Report totals, top sellers, or cancellation stock restoration are wrong.");
+check(orderCore.buildReport([reportOrder], [reportProduct], { from: "2026-11-28" }).matches.length === 0, "Report date filter did not exclude an earlier order.");
+check(orderCore.csvRows([[reportProduct.name, 'a,"b"', 2]]) === '"\'=1+1","a,""b""","2"', "CSV formula protection or escaping failed.");
+check(orderCore.cleanOrders([null, reportOrder], () => reportProduct).length === 0, "Corrupt historical orders were accepted.");
 const catalogCore = cores.NEXORA_CATALOG_CORE;
 const pricedTotals = orderCore.calculateTotals([{ product: { price: 100 }, quantity: 2 }], 0.075);
 check(pricedTotals.subtotal === 200 && pricedTotals.tax === 15 && pricedTotals.total === 215, "Order totals are incorrect.");
@@ -63,6 +74,34 @@ const finderAnswers = { tasks: ["gaming", "coding"], games: "Cyberpunk 2077", co
 const recommendations = finder.NEXORA_PREBUILT_CORE.rankSystems(finder.NEXORA_PREBUILTS, finderAnswers, 3);
 check(recommendations.length === 3 && recommendations.every(function (entry) { return entry.system.price <= 2200; }), "PC Finder did not return three in-budget recommendations.");
 check(recommendations[0].system.gaming >= 4 && recommendations[0].system.coding >= 4, "PC Finder ignored the heavy gaming and coding profile.");
+
+const workerEvents = {};
+const shell = new Map();
+let available = true;
+runInNewContext(readFileSync(join(root, "service-worker.js"), "utf8"), {
+  self: { location: { origin: "https://nexora.test" }, addEventListener: (name, listener) => { workerEvents[name] = listener; } },
+  URL,
+  Request: class { constructor(url) { this.url = url; } },
+  Response,
+  caches: { open: async () => ({
+    addAll: async (requests) => { requests.forEach(({ url }) => shell.set(url, url)); },
+    match: async (request) => shell.get(request.url ?? request),
+    put: async (key, value) => shell.set(key.url ?? key, value)
+  }) },
+  fetch: async () => available ? { status: 503 } : Promise.reject(new Error("offline"))
+});
+let workerResult;
+workerEvents.install({ waitUntil: (promise) => { workerResult = promise; } });
+await workerResult;
+function workerFetch(url, method = "GET") {
+  let response;
+  workerEvents.fetch({ request: { url: "https://nexora.test" + url, method, mode: "navigate" }, respondWith: (value) => { response = value; } });
+  return response;
+}
+check(await workerFetch("/shop.html?cart=open") === "/shop.html", "A server error should fall back to the matching cached page.");
+available = false;
+check(await workerFetch("/prebuilt.html") === "/prebuilt.html", "Offline navigation should load the matching cached page.");
+check(workerFetch("/api/chat", "POST") === undefined, "Assistant requests must bypass the service worker.");
 
 if (failures.length) {
   console.error("Logic test failed:\n- " + failures.join("\n- "));

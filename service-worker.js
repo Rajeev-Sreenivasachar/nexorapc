@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_VERSION = "nexora-app-v7";
+const CACHE_VERSION = "nexora-app-v9";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -8,21 +8,21 @@ const APP_SHELL = [
   "/prebuilt.html",
   "/about.html",
   "/manifest.webmanifest",
-  "/assets/css/style.css?v=20261111-5",
+  "/assets/css/style.css?v=20261127-1",
   "/assets/js/main.js?v=20261111-3",
   "/assets/js/install.js?v=20261109-1",
   "/assets/js/products.js?v=20261108-1",
   "/assets/js/pricing-data.js?v=20261111-3",
   "/assets/js/compatibility-data.js?v=20261111-1",
-  "/assets/js/compatibility.js?v=20261111-1",
+  "/assets/js/compatibility.js?v=20261127-1",
   "/assets/js/catalog-core.js?v=20261111-1",
-  "/assets/js/ordering-core.js?v=20261111-2",
-  "/assets/js/ordering.js?v=20261111-3",
-  "/assets/js/shop.js?v=20261111-3",
+  "/assets/js/ordering-core.js?v=20261127-1",
+  "/assets/js/ordering.js?v=20261127-2",
+  "/assets/js/shop.js?v=20261127-1",
   "/assets/js/prebuilt-data.js?v=20261111-3",
   "/assets/js/prebuilt-core.js?v=20261111-1",
   "/assets/js/prebuilt.js?v=20261111-2",
-  "/assets/js/assistant.js?v=20261111-2",
+  "/assets/js/assistant.js?v=20261127-1",
   "/assets/js/accessibility.js?v=20261107-1",
   "/assets/images/nexora-mark.svg?v=20261107-2",
   "/assets/images/favicon.svg?v=20261107-2",
@@ -32,9 +32,8 @@ const APP_SHELL = [
 
 self.addEventListener("install", function (event) {
   event.waitUntil(caches.open(CACHE_VERSION).then(function (cache) {
-    return cache.addAll(APP_SHELL);
+    return cache.addAll(APP_SHELL.map(function (url) { return new Request(url, { cache: "reload" }); }));
   }));
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", function (event) {
@@ -45,6 +44,26 @@ self.addEventListener("activate", function (event) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+async function serve(request, url) {
+  const cache = await caches.open(CACHE_VERSION);
+  if (request.mode !== "navigate") {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+  }
+  try {
+    const response = await fetch(request);
+    if (request.mode === "navigate" && response.status >= 500) throw new Error("Server unavailable");
+    if (response.ok && response.type !== "opaque") {
+      const key = request.mode === "navigate" && APP_SHELL.includes(url.pathname) ? url.pathname : request;
+      try { await cache.put(key, response.clone()); } catch { /* Storage limits should not prevent browsing. */ }
+    }
+    return response;
+  } catch (error) {
+    if (request.mode !== "navigate") throw error;
+    return await cache.match(url.pathname) || await cache.match("/index.html") || Response.error();
+  }
+}
+
 self.addEventListener("fetch", function (event) {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -52,26 +71,5 @@ self.addEventListener("fetch", function (event) {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
-  if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then(function (response) {
-      const copy = response.clone();
-      caches.open(CACHE_VERSION).then(function (cache) { cache.put(request, copy); });
-      return response;
-    }).catch(function () {
-      return caches.match(request).then(function (cached) {
-        return cached || caches.match("/index.html");
-      });
-    }));
-    return;
-  }
-
-  event.respondWith(caches.match(request).then(function (cached) {
-    if (cached) return cached;
-    return fetch(request).then(function (response) {
-      if (!response || response.status !== 200 || response.type === "opaque") return response;
-      const copy = response.clone();
-      caches.open(CACHE_VERSION).then(function (cache) { cache.put(request, copy); });
-      return response;
-    });
-  }));
+  event.respondWith(serve(request, url));
 });

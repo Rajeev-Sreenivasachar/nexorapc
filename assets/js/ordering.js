@@ -15,11 +15,10 @@
   const SALE_DISCOUNT_RATE = 0.15;
   const requiredBuildCategories = compatibility ? compatibility.REQUIRED_CATEGORIES : ["CPU", "GPU", "Motherboard", "RAM", "Storage", "PSU", "Case", "CPU Cooler"];
   let cart = readArray(CART_KEY);
-  let orders = readArray(ORDERS_KEY);
+  let orders = orderCore.cleanOrders(readArray(ORDERS_KEY), productById);
   let budget = readNumber(BUDGET_KEY);
   let previousFocus = null;
   let checkoutSubmitting = false;
-  let lastSubmission = { fingerprint: "", time: 0 };
 
   function readArray(key) {
     try {
@@ -31,15 +30,28 @@
   }
 
   function readNumber(key) {
-    const value = Number(localStorage.getItem(key));
-    return Number.isFinite(value) && value > 0 ? value : null;
+    try { return orderCore.parseBudget(localStorage.getItem(key)) || null; }
+    catch { return null; }
   }
 
   function saveState() {
-    localStorage.setItem(CART_KEY, JSON.stringify(cart));
-    localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
-    if (budget === null) localStorage.removeItem(BUDGET_KEY);
-    else localStorage.setItem(BUDGET_KEY, String(budget));
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+      if (budget === null) localStorage.removeItem(BUDGET_KEY);
+      else localStorage.setItem(BUDGET_KEY, String(budget));
+    } catch {
+      showToast("Browser storage is unavailable. Cart changes may be lost after a reload.");
+    }
+  }
+
+  function saveOrders(nextOrders) {
+    try { localStorage.setItem(ORDERS_KEY, JSON.stringify(nextOrders)); }
+    catch {
+      showToast("The order could not be saved. Check browser storage and try again.");
+      return false;
+    }
+    orders = nextOrders;
+    return true;
   }
 
   function productById(productId) {
@@ -119,7 +131,7 @@
             <label>Order notes<textarea id="order-notes" name="notes" maxlength="240" rows="3" placeholder="Optional build or pickup notes"></textarea></label>
             <p class="form-error" id="checkout-error" role="alert" hidden></p>
             <button class="button button-primary checkout-button" id="place-order" type="submit">Place demo order</button>
-            <p class="checkout-disclaimer">This creates a saved prototype order in this browser. No payment is collected and nothing is shipped.</p>
+            <p class="checkout-disclaimer">Demo prices and inventory. Orders stay in this browser and can disappear if site data is cleared. Use sample contact details. No payment or fulfillment occurs.</p>
           </form>
         </div>
       </aside>
@@ -141,8 +153,15 @@
         </header>
         <div class="admin-content">
           <p class="admin-disclosure">This is a local demo for judging. It has no login, payment system, or shared business database.</p>
-          <div class="admin-stats" id="admin-stats"></div>
           <div class="admin-filters"><label>Search orders<input id="admin-search" type="search" placeholder="Order ID, name, or email"></label><label>Status<select id="admin-status"><option value="all">All statuses</option></select></label></div>
+          <div class="admin-filters">
+            <label>From date<input id="report-from" type="date"></label>
+            <label>Through date<input id="report-to" type="date"></label>
+            <label>Product category<select id="report-category"><option value="">All categories</option></select></label>
+          </div>
+          <p id="report-error" role="alert" hidden>Choose an end date on or after the start date.</p>
+          <section id="admin-report" aria-label="Demo business report"></section>
+          <div class="report-actions"><button class="button button-secondary" type="button" id="report-print">Print report</button><button class="button button-secondary" type="button" id="report-csv">Download CSV</button></div>
           <div class="orders-list" id="admin-orders-list"></div>
         </div>
       </section>
@@ -157,10 +176,15 @@
   const ordersBackdrop = document.getElementById("orders-backdrop");
   const ordersList = document.getElementById("orders-list");
   const adminBackdrop = document.getElementById("admin-backdrop");
-  const adminStats = document.getElementById("admin-stats");
   const adminOrdersList = document.getElementById("admin-orders-list");
   const adminSearch = document.getElementById("admin-search");
   const adminStatus = document.getElementById("admin-status");
+  const reportFrom = document.getElementById("report-from");
+  const reportTo = document.getElementById("report-to");
+  const reportCategory = document.getElementById("report-category");
+  const reportPrint = document.getElementById("report-print");
+  const reportCsv = document.getElementById("report-csv");
+  let reportRows = [];
   const checkoutForm = document.getElementById("checkout-form");
   const checkoutError = document.getElementById("checkout-error");
   const cartCount = document.getElementById("cart-count");
@@ -171,6 +195,9 @@
     option.value = status;
     option.textContent = status;
     adminStatus.appendChild(option);
+  });
+  [...new Set(products.map(function (product) { return product.category; }))].sort().forEach(function (category) {
+    reportCategory.add(new Option(category, category));
   });
 
   function showToast(message) {
@@ -185,7 +212,7 @@
   }
 
   function openDialog(backdrop) {
-    previousFocus = document.activeElement;
+    if (!activeBackdrop()) previousFocus = document.activeElement;
     [productBackdrop, cartBackdrop, ordersBackdrop, adminBackdrop].forEach(function (item) { item.hidden = item !== backdrop; });
     document.body.classList.add("app-dialog-open");
     const focusTarget = backdrop.querySelector("button, input, select, textarea, [tabindex]");
@@ -260,7 +287,7 @@
     const remaining = remainingInventory(product);
     const existing = cart.find(function (item) { return item.productId === productId; });
     const currentQuantity = existing ? existing.quantity : 0;
-    if (remaining <= currentQuantity) {
+    if (!orderCore.validQuantity(currentQuantity + 1, remaining)) {
       showToast(remaining === 0 ? "That item is unavailable." : "You reached the demo inventory limit.");
       return false;
     }
@@ -277,10 +304,10 @@
   function changeQuantity(productId, change) {
     const item = cart.find(function (entry) { return entry.productId === productId; });
     const product = productById(productId);
-    if (!item || !product) return;
+    if (!item || !product || (change !== 1 && change !== -1)) return;
     const nextQuantity = item.quantity + change;
     if (nextQuantity <= 0) cart = cart.filter(function (entry) { return entry.productId !== productId; });
-    else if (nextQuantity <= remainingInventory(product)) item.quantity = nextQuantity;
+    else if (orderCore.validQuantity(nextQuantity, remainingInventory(product))) item.quantity = nextQuantity;
     else showToast("Only " + remainingInventory(product) + " remain in demo inventory.");
     saveState();
     updateCartCount();
@@ -323,6 +350,20 @@
     </section>`;
   }
 
+  function syncBudgetMessage(summary, value) {
+    const message = cartContent.querySelector(".budget-message");
+    if (!message) return;
+    const invalid = Number.isNaN(value);
+    const over = value !== null && summary.total !== null && summary.total > value;
+    if (invalid) message.textContent = "Enter a budget from $0.01 to $1,000,000.";
+    else if (summary.hasIncompletePricing) message.textContent = "A reference price is missing.";
+    else if (value === null) message.textContent = "Add a budget to check whether this order stays within it.";
+    else if (over) message.textContent = "Over budget by " + money(summary.total - value) + ".";
+    else message.textContent = "Within budget by " + money(value - summary.total) + ".";
+    message.classList.toggle("over", invalid || over);
+    document.getElementById("place-order").disabled = invalid || over || !summary.items.length || summary.hasIncompletePricing || checkoutSubmitting;
+  }
+
   function renderCart() {
     const summary = cartSummary();
     const itemRows = summary.items.map(function (item) {
@@ -344,7 +385,7 @@
       ${summary.items.length ? `<div class="cart-items">${itemRows}</div>` : `<div class="empty-cart"><strong>Your cart is empty.</strong><p>Choose a product card to view details, then add it to your order.</p></div>`}
       <section class="build-checklist"><div class="section-mini-heading"><div><span class="eyebrow">Full PC checklist</span><h3>${completedCategories} of ${requiredBuildCategories.length} core parts</h3></div><strong>${Math.round(completedCategories / requiredBuildCategories.length * 100)}%</strong></div><ul>${buildChecklist(summary.items)}</ul></section>
       ${renderCompatibility(summary.items)}
-      <section class="budget-panel"><label for="budget-input">Customer budget</label><div class="budget-input"><span>$</span><input id="budget-input" type="number" min="1" step="1" inputmode="decimal" placeholder="Optional" value="${budget === null ? "" : budget}"></div><p class="budget-message ${overBudget || summary.hasIncompletePricing ? "over" : ""}">${budgetMessage}</p></section>
+      <section class="budget-panel"><label for="budget-input">Customer budget</label><div class="budget-input"><span>$</span><input id="budget-input" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" placeholder="Optional" value="${budget === null ? "" : budget}"></div><p class="budget-message ${overBudget || summary.hasIncompletePricing ? "over" : ""}">${budgetMessage}</p></section>
       <section class="order-summary"><div><span>Reference subtotal</span><strong>${money(summary.grossSubtotal)}</strong></div><div class="sale-discount"><span>Thanksgiving sale (15%)</span><strong>−${money(summary.discount)}</strong></div><div><span>Discounted subtotal</span><strong>${money(summary.subtotal)}</strong></div><div><span>Demo tax (${(TAX_RATE * 100).toFixed(1)}%)</span><strong>${money(summary.tax)}</strong></div><div class="order-total"><span>${summary.hasIncompletePricing ? "Total incomplete" : "Total"}</span><strong>${money(summary.total)}</strong></div>${summary.hasIncompletePricing ? `<p class="incomplete-price-note">A selected product is missing reference pricing.</p>` : ""}</section>`;
     const placeOrder = document.getElementById("place-order");
     if (placeOrder) placeOrder.disabled = !summary.items.length || overBudget || summary.hasIncompletePricing || checkoutSubmitting;
@@ -402,27 +443,67 @@
   }
 
   function renderAdmin() {
-    const stats = orderCore.calculateStats(orders);
-    adminStats.innerHTML = `<article><span>Total orders</span><strong>${stats.total}</strong></article><article><span>Active</span><strong>${stats.active}</strong></article><article><span>Ready</span><strong>${stats.ready}</strong></article><article><span>Demo revenue</span><strong>${money(stats.revenue)}</strong></article>`;
-    const matches = orderCore.filterOrders(orders, adminSearch.value, adminStatus.value);
+    const filters = { query: adminSearch.value, status: adminStatus.value, from: reportFrom.value, to: reportTo.value, category: reportCategory.value };
+    const invalidDates = Boolean(filters.from && filters.to && filters.from > filters.to);
+    document.getElementById("report-error").hidden = !invalidDates;
+    reportPrint.disabled = reportCsv.disabled = invalidDates;
+    const report = orderCore.buildReport(orders, products, filters);
+    const matches = report.matches;
+    function stockList(items) {
+      return items.length ? "<ul>" + items.map(function (item) {
+        return "<li>" + escapeHtml(item.name) + " · " + item.quantity + "</li>";
+      }).join("") + "</ul>" : "<p>None</p>";
+    }
+    document.getElementById("admin-report").innerHTML = invalidDates ? "" : `
+      <h3>Nexora demo business report</h3>
+      <p>${escapeHtml(filters.from || "Any start date")} to ${escapeHtml(filters.to || "Any end date")} · ${escapeHtml(filters.category || "All categories")} · ${escapeHtml(filters.status === "all" ? "All statuses" : filters.status)}</p>
+      <dl><dt>Matching orders</dt><dd>${matches.length}</dd><dt>Completed sales</dt><dd>${money(report.completed)}</dd><dt>Active order value</dt><dd>${money(report.active)}</dd></dl>
+      <p>Sales values include the full total of each matching order.</p>
+      <h4>Top products by units sold</h4>${stockList(report.top)}
+      <h4>Current low stock (0–2 available)</h4>${stockList(report.low)}`;
+    reportRows = [
+      ["Nexora demo business report"], ["From", filters.from, "Through", filters.to],
+      ["Status", filters.status, "Category", filters.category || "All categories"],
+      ["Matching orders", matches.length], ["Completed sales USD", report.completed], ["Active order value USD", report.active],
+      ["Order ID", "Created", "Status", "Total USD"],
+      ...matches.map(function (order) { return [order.id, order.createdAt, order.status, order.total]; }),
+      ["Top products", "Units sold"], ...report.top.map(function (product) { return [product.name, product.quantity]; }),
+      ["Current low stock", "Available units"], ...report.low.map(function (product) { return [product.name, product.quantity]; })
+    ];
     if (!matches.length) {
       adminOrdersList.innerHTML = `<div class="empty-orders"><strong>No matching orders.</strong><p>Try a different order ID, customer, email, or status.</p></div>`;
       return;
     }
     adminOrdersList.innerHTML = matches.map(function (order) {
-      const options = orderCore.ORDER_STATUSES.map(function (status) { return `<option value="${status}" ${status === order.status ? "selected" : ""}>${status}</option>`; }).join("");
-      return `<article class="admin-order"><div><span class="order-id">${escapeHtml(order.id)}</span><h3>${escapeHtml(order.customer.name)}</h3><p>${escapeHtml(order.customer.email)} · ${order.items.length} product lines · ${money(order.total)}</p></div><label>Status<select data-order-status="${escapeHtml(order.id)}">${options}</select></label></article>`;
+      const choices = orderCore.allowedStatuses(order.status);
+      const options = choices.map(function (status) { return `<option value="${status}" ${status === order.status ? "selected" : ""}>${status}</option>`; }).join("");
+      return `<article class="admin-order"><div><span class="order-id">${escapeHtml(order.id)}</span><h3>${escapeHtml(order.customer.name)}</h3><p>${escapeHtml(order.customer.email)} · ${order.items.length} product lines · ${money(order.total)}</p></div><label>Status<select data-order-status="${escapeHtml(order.id)}" ${choices.length === 1 ? "disabled" : ""}>${options}</select></label></article>`;
     }).join("");
   }
 
+  function withOrderLock(action) {
+    function refreshAndRun() {
+      orders = orderCore.cleanOrders(readArray(ORDERS_KEY), productById);
+      action();
+    }
+    if (navigator.locks) return navigator.locks.request("nexora-orders", refreshAndRun);
+    return refreshAndRun();
+  }
+
   function updateOrderStatus(orderIdValue, status) {
+    return withOrderLock(function () { applyOrderStatus(orderIdValue, status); });
+  }
+
+  function applyOrderStatus(orderIdValue, status) {
     if (!orderCore.isValidStatus(status)) return;
     const order = orders.find(function (entry) { return entry.id === orderIdValue; });
-    if (!order || order.status === status) return;
-    order.status = status;
-    order.updatedAt = new Date().toISOString();
-    if (status === "Cancelled") order.cancelledAt = order.updatedAt;
-    saveState();
+    if (!order || order.status === status || !orderCore.allowedStatuses(order.status).includes(status)) return;
+    const updated = { ...order, status, updatedAt: new Date().toISOString() };
+    if (status === "Cancelled") updated.cancelledAt = updated.updatedAt;
+    if (!saveOrders(orders.map(function (entry) { return entry === order ? updated : entry; }))) {
+      renderAdmin();
+      return;
+    }
     renderOrders();
     renderAdmin();
     renderCart();
@@ -430,11 +511,17 @@
     showToast(order.id + " moved to " + status + ".");
   }
 
-  function placeOrder(event) {
-    event.preventDefault();
-    if (checkoutSubmitting) return;
+  function placeOrder() {
     checkoutError.hidden = true;
     const summary = cartSummary();
+    const budgetField = document.getElementById("budget-input");
+    const enteredBudget = budgetField?.validity.badInput ? NaN : orderCore.parseBudget(budgetField?.value);
+    if (Number.isNaN(enteredBudget)) {
+      checkoutError.textContent = "Enter a valid customer budget.";
+      checkoutError.hidden = false;
+      return;
+    }
+    budget = enteredBudget;
     if (!summary.items.length) return;
     if (summary.hasIncompletePricing) {
       checkoutError.textContent = "Every item needs a verified reference price before this demo order can be placed.";
@@ -453,7 +540,13 @@
       checkoutError.hidden = false;
       return;
     }
-    const unavailableItem = summary.items.find(function (item) { return item.quantity > remainingInventory(item.product); });
+    const fulfillment = document.getElementById("fulfillment-method").value;
+    if (!orderCore.FULFILLMENT.includes(fulfillment)) {
+      checkoutError.textContent = "Choose store pickup or local delivery.";
+      checkoutError.hidden = false;
+      return;
+    }
+    const unavailableItem = summary.items.find(function (item) { return !orderCore.validQuantity(item.quantity, remainingInventory(item.product)); });
     if (unavailableItem) {
       checkoutError.textContent = unavailableItem.product.name + " no longer has enough demo inventory.";
       checkoutError.hidden = false;
@@ -466,19 +559,20 @@
       return;
     }
     const fingerprint = orderCore.orderFingerprint(customer, summary.items);
-    if (fingerprint === lastSubmission.fingerprint && Date.now() - lastSubmission.time < 5000) {
+    if (orders.some(function (order) {
+      return order.status !== "Cancelled" && Math.abs(Date.now() - Date.parse(order.createdAt)) < 5000 &&
+        orderCore.orderFingerprint(order.customer, order.items) === fingerprint;
+    })) {
       checkoutError.textContent = "That order was just submitted. Check the order center before trying again.";
       checkoutError.hidden = false;
       return;
     }
-    checkoutSubmitting = true;
-    renderCart();
     const order = {
       id: orderId(),
       createdAt: new Date().toISOString(),
       status: "Received",
       customer: { name: customer.name, email: customer.email },
-      fulfillment: document.getElementById("fulfillment-method").value,
+      fulfillment,
       notes: document.getElementById("order-notes").value.trim(),
       budget,
       items: summary.items.map(function (item) { return { productId: item.product.id, name: item.product.name, category: item.product.category, quantity: item.quantity, unitPrice: item.product.price }; }),
@@ -488,8 +582,9 @@
       tax: summary.tax,
       total: summary.total
     };
-    lastSubmission = { fingerprint: fingerprint, time: Date.now() };
-    orders.unshift(order);
+    if (!saveOrders([order, ...orders])) {
+      return;
+    }
     cart = [];
     saveState();
     checkoutForm.reset();
@@ -500,7 +595,6 @@
     window.dispatchEvent(new CustomEvent("nexora:inventory-changed"));
     openDialog(ordersBackdrop);
     showToast("Order " + order.id + " saved.");
-    checkoutSubmitting = false;
   }
 
   function cancelOrder(orderIdValue) {
@@ -530,8 +624,6 @@
       const order = orders.find(function (entry) { return entry.id === downloadButton.dataset.downloadOrder; });
       if (order) downloadReceipt(order);
     }
-    const statusSelect = event.target.closest("[data-order-status]");
-    if (statusSelect) updateOrderStatus(statusSelect.dataset.orderStatus, statusSelect.value);
   });
 
   adminBackdrop.addEventListener("change", function (event) {
@@ -540,22 +632,55 @@
   });
   adminSearch.addEventListener("input", renderAdmin);
   adminStatus.addEventListener("change", renderAdmin);
-
-  cartContent.addEventListener("change", function (event) {
-    if (event.target.id !== "budget-input") return;
-    const value = Number(event.target.value);
-    budget = Number.isFinite(value) && value > 0 ? value : null;
-    saveState();
-    renderCart();
+  [reportFrom, reportTo, reportCategory].forEach(function (control) { control.addEventListener("change", renderAdmin); });
+  reportPrint.addEventListener("click", function () { window.print(); });
+  reportCsv.addEventListener("click", function () {
+    const url = URL.createObjectURL(new Blob([orderCore.csvRows(reportRows)], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "nexora-demo-report.csv";
+    link.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   });
 
-  checkoutForm.addEventListener("submit", placeOrder);
+  cartContent.addEventListener("input", function (event) {
+    if (event.target.id !== "budget-input") return;
+    const value = orderCore.parseBudget(event.target.value);
+    const entered = event.target.validity.badInput ? NaN : value;
+    if (!Number.isNaN(entered)) {
+      budget = entered;
+      saveState();
+    }
+    syncBudgetMessage(cartSummary(), entered);
+  });
+
+  checkoutForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (checkoutSubmitting) return;
+    checkoutSubmitting = true;
+    document.getElementById("place-order").disabled = true;
+    try { await withOrderLock(placeOrder); }
+    finally {
+      checkoutSubmitting = false;
+      renderCart();
+    }
+  });
+  window.addEventListener("storage", function (event) {
+    if (event.key !== null && event.key !== ORDERS_KEY) return;
+    orders = orderCore.cleanOrders(readArray(ORDERS_KEY), productById);
+    renderOrders();
+    renderAdmin();
+    renderCart();
+    window.dispatchEvent(new CustomEvent("nexora:inventory-changed"));
+  });
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && activeBackdrop()) closeDialogs();
     if (event.key !== "Tab") return;
     const backdrop = activeBackdrop();
     if (!backdrop) return;
-    const focusable = Array.from(backdrop.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'));
+    const focusable = Array.from(backdrop.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')).filter(function (element) {
+      return element.getClientRects().length > 0 && element.tabIndex >= 0;
+    });
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -570,10 +695,7 @@
   if (openOrdersButton) openOrdersButton.addEventListener("click", function () { renderOrders(); openDialog(ordersBackdrop); });
   if (openAdminButton) openAdminButton.addEventListener("click", function () { renderAdmin(); openDialog(adminBackdrop); });
 
-  cart = cart.filter(function (item) {
-    const product = productById(item.productId);
-    return product && Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= remainingInventory(product);
-  });
+  cart = orderCore.cleanLines(cart, remainingInventory);
   saveState();
   updateCartCount();
   renderCart();

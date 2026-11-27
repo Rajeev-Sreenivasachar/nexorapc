@@ -185,6 +185,7 @@
         const active = button.dataset.category === categoryFilter.value;
         button.classList.toggle("active", active);
         button.setAttribute("aria-checked", String(active));
+        button.tabIndex = active ? 0 : -1;
       });
     }
   }
@@ -209,6 +210,17 @@
   });
 
   if (categoryShortcuts) {
+    categoryShortcuts.addEventListener("keydown", function (event) {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      const buttons = Array.from(categoryShortcuts.querySelectorAll("button"));
+      const index = buttons.indexOf(event.target);
+      if (!step || index < 0) return;
+      event.preventDefault();
+      const next = buttons[(index + step + buttons.length) % buttons.length];
+      categoryFilter.value = next.dataset.category;
+      filtersChanged();
+      next.focus();
+    });
     categoryShortcuts.addEventListener("click", function (event) {
       const button = event.target.closest("button[data-category]");
       if (!button) return;

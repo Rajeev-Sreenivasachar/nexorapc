@@ -40,6 +40,13 @@
   const status = document.getElementById("ai-status");
   let closeTimer = 0;
 
+  function offlineHelp(message) {
+    if (/order|pickup|delivery|cancel/i.test(message)) return "Open Shop → Order center to review a saved order, download its receipt, or cancel an active order. Demo orders are stored in this browser.";
+    if (/budget|price|cost|cart/i.test(message)) return "Add parts in Shop and open Cart to see the discount, demo tax, and total. Enter a budget to check the total before checkout.";
+    if (/cpu.*gpu|gpu.*cpu/i.test(message)) return "The CPU handles general instructions. The GPU handles graphics and other parallel workloads.";
+    return "Open Cart to run Nexora’s compatibility checklist. Check the CPU socket, memory type, case clearance, cooler fit, and power supply capacity. Missing specifications need manual review.";
+  }
+
   function catalogContextFor(message) {
     const products = Array.isArray(window.NEXORA_PRODUCTS) ? window.NEXORA_PRODUCTS : [];
     const compatibility = window.NEXORA_COMPATIBILITY;
@@ -160,6 +167,7 @@
     const timeout = window.setTimeout(function () { controller.abort(); }, 22000);
 
     try {
+      if (!navigator.onLine) throw new Error("Offline");
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -170,10 +178,9 @@
       if (!response.ok || !data.reply) throw new Error(data.error || "Assistant request failed");
       appendMessage("assistant", data.reply, true);
       status.textContent = "Verify important prices, availability, and compatibility details.";
-    } catch (error) {
-      const detail = error.name === "AbortError" ? "The request took too long." : error.message;
-      appendMessage("assistant", detail + " Please try again.", false);
-      status.textContent = "No AI answer was generated.";
+    } catch {
+      appendMessage("assistant", "Built-in help: " + offlineHelp(message), false);
+      status.textContent = "Gemini is unavailable. Showing local help.";
     } finally {
       window.clearTimeout(timeout);
       input.disabled = false;

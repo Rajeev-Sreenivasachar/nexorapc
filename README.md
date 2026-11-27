@@ -119,7 +119,7 @@ Each language has a specific job. More languages should only be added when they 
 
 `assets/js/pricing-data.js` replaces the generated catalog amounts at runtime. All 300 products have a usable reference price: 45 retailer-checked prices dated November 11, 2026 and 255 best-effort estimates. Retailer evidence stays in the internal price audit instead of adding shopping links to the customer interface.
 
-Reference prices are not guaranteed live offers. The product dialog shows the retailer, listing link, check date, and observed availability. Inventory counts remain deterministic demo data used only to demonstrate availability limits; Nexora does not claim retailer stock or ownership of the products. See `PRODUCT_GUIDE.md` for the update process.
+Catalog amounts are reference prices, and inventory is simulated. Retailer evidence and dates are recorded in the price audit. See `PRODUCT_GUIDE.md` for the update process.
 
 All 300 products have a local image path such as `assets/images/products/nx-0001.jpg`. Images were reviewed in ten category contact sheets. `IMAGE_CREDITS.md` keeps an audit search link for every image, and `IMAGE_GUIDE.md` explains how to replace one without changing the Shop code.
 
@@ -153,6 +153,12 @@ The Shop includes:
 - a Thanksgiving prototype promotion that applies 15% off each priced cart item before demo tax
 
 Cart, budget, and order data are stored only in the visitor's browser with `localStorage`. Placing an order does not collect payment, contact a business, reserve real stock, or ship anything.
+
+Open Shop → Admin to filter orders and export a printable or CSV demo report. Completed and active totals use whole matching orders. Top sellers count units from completed orders, while low stock reflects all current reservations in the selected category. Reports exclude customer contact details.
+
+For offline use, open the site online once in a service-worker-capable browser and wait for first setup to complete. The local catalog, ordering, reports, and built-in help work from cached application files. Product photos are cached as viewed. Close all Nexora tabs or installed windows to allow a waiting app update to activate.
+
+See [FBLA Guide](FBLA_GUIDE.md), [Testing](TESTING.md), [Credits](CREDITS.md), and [Development Log](DEVELOPMENT_LOG.md).
 
 ## Price audit
 
