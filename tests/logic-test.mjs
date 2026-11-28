@@ -101,6 +101,7 @@ function workerFetch(url, method = "GET") {
 check(await workerFetch("/shop.html?cart=open") === "/shop.html", "A server error should fall back to the matching cached page.");
 available = false;
 check(await workerFetch("/prebuilt.html") === "/prebuilt.html", "Offline navigation should load the matching cached page.");
+check(await workerFetch("/credits.html") === "/credits.html", "Credits should open from the cached app footer offline.");
 check(workerFetch("/api/chat", "POST") === undefined, "Assistant requests must bypass the service worker.");
 
 if (failures.length) {

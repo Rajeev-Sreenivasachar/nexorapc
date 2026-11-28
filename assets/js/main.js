@@ -80,6 +80,7 @@
             <a href="shop.html">Shop</a>
             <a href="prebuilt.html">PC Finder</a>
             <a href="about.html">About Nexora</a>
+            <a href="credits.html">Credits &amp; Sources</a>
           </nav>
         </div>
         <div class="container footer-bottom">

@@ -1,15 +1,16 @@
 "use strict";
 
-const CACHE_VERSION = "nexora-app-v10";
+const CACHE_VERSION = "nexora-app-v11";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/shop.html",
   "/prebuilt.html",
   "/about.html",
+  "/credits.html",
   "/manifest.webmanifest",
   "/assets/css/style.css?v=20261127-1",
-  "/assets/js/main.js?v=20261127-1",
+  "/assets/js/main.js?v=20261127-2",
   "/assets/js/install.js?v=20261109-1",
   "/assets/js/products.js?v=20261108-1",
   "/assets/js/pricing-data.js?v=20261111-3",

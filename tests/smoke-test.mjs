@@ -4,10 +4,10 @@ import { spawnSync } from "node:child_process";
 import { runInNewContext } from "node:vm";
 
 const root = resolve(import.meta.dirname, "..");
-const requiredPages = ["index.html", "about.html", "prebuilt.html", "shop.html"];
+const requiredPages = ["index.html", "about.html", "prebuilt.html", "shop.html", "credits.html"];
 const removedPages = [
   "product.html", "cart.html", "builder.html", "reviews.html",
-  "support.html", "privacy.html", "terms.html", "credits.html", "assistant.html"
+  "support.html", "privacy.html", "terms.html", "assistant.html"
 ];
 const failures = [];
 
@@ -129,6 +129,7 @@ check(mainScript.includes('["home", "index.html", "Home"]'), "Shared navigation 
 check(mainScript.includes('["shop", "shop.html", "Shop"]'), "Shared navigation is missing Shop.");
 check(mainScript.includes('["prebuilt", "prebuilt.html", "PC Finder"]'), "Shared navigation is missing PC Finder.");
 check(mainScript.includes('["about", "about.html", "About Nexora"]'), "Shared navigation is missing About.");
+check(mainScript.includes('<a href="credits.html">Credits &amp; Sources</a>'), "Shared footer is missing Credits & Sources.");
 check(mainScript.includes("data-nav-cart") && mainScript.includes("nexora_cart_v1"), "Shared navigation is missing the persistent cart control.");
 check(mainScript.includes("FBLA Introduction to Programming") && mainScript.includes("hardware parts shop experience"), "Footer FBLA or hardware shop labeling is missing.");
 check(!mainScript.includes("data-open-ai") && !mainScript.includes("nav-ai-button"), "Shared navigation still contains the removed Ask Nexora control.");
