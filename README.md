@@ -150,7 +150,7 @@ The Shop includes:
 - saved local orders, cancellation, inventory restoration, and text receipts
 - a browser-only demo admin dashboard with order search, status filtering, status updates, and summary counts
 - duplicate-submission protection and clearly labeled estimated totals
-- a Thanksgiving prototype promotion that applies 15% off each priced cart item before demo tax
+- a Black Friday prototype promotion that applies 15% off each priced cart item before demo tax
 
 Cart, budget, and order data are stored only in the visitor's browser with `localStorage`. Placing an order does not collect payment, contact a business, reserve real stock, or ship anything.
 

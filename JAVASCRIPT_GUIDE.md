@@ -83,7 +83,7 @@ The card stage now has a 300-pixel media row with reduced padding and `object-fi
 1. A customer opens a card to review the product role, demo inventory, sale price, and compatibility checks.
 2. `addToCart()` checks the inventory limit before changing the cart.
 3. `renderCart()` recalculates line totals, subtotal, demo tax, total, and the eight-part build checklist.
-4. A 15% Thanksgiving demo discount is applied to every priced item before tax.
+4. A 15% Black Friday demo discount is applied to every priced item before tax.
 5. `evaluateBuild()` checks the selected parts and explains passes, failures, missing parts, and specifications that still need verification.
 6. A customer can enter a budget. Checkout is disabled while the total is over that budget or a selected product lacks any reference price.
 7. `data/price-audit.json` tracks the audit result for all 300 products. `scripts/sync-price-audit.mjs` turns its 45 confirmed retailer prices and 255 clearly labeled estimates into the browser-ready pricing overlay.

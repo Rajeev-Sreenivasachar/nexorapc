@@ -49,7 +49,7 @@ const catalogCore = cores.NEXORA_CATALOG_CORE;
 const pricedTotals = orderCore.calculateTotals([{ product: { price: 100 }, quantity: 2 }], 0.075);
 check(pricedTotals.subtotal === 200 && pricedTotals.tax === 15 && pricedTotals.total === 215, "Order totals are incorrect.");
 const saleTotals = orderCore.calculateTotals([{ product: { price: 100 }, quantity: 2 }], 0.075, 0.15);
-check(saleTotals.grossSubtotal === 200 && saleTotals.discount === 30 && saleTotals.subtotal === 170 && saleTotals.total === 182.75, "Thanksgiving per-item discount is incorrect.");
+check(saleTotals.grossSubtotal === 200 && saleTotals.discount === 30 && saleTotals.subtotal === 170 && saleTotals.total === 182.75, "Black Friday per-item discount is incorrect.");
 const incompleteTotals = orderCore.calculateTotals([{ product: { price: null }, quantity: 1 }], 0.075);
 check(incompleteTotals.hasIncompletePricing && incompleteTotals.total === null, "Unverified prices must make the order total incomplete.");
 check(!orderCore.validateCustomer({ name: "A", email: "bad" }).valid, "Invalid checkout data was accepted.");

@@ -386,7 +386,7 @@
       <section class="build-checklist"><div class="section-mini-heading"><div><span class="eyebrow">Full PC checklist</span><h3>${completedCategories} of ${requiredBuildCategories.length} core parts</h3></div><strong>${Math.round(completedCategories / requiredBuildCategories.length * 100)}%</strong></div><ul>${buildChecklist(summary.items)}</ul></section>
       ${renderCompatibility(summary.items)}
       <section class="budget-panel"><label for="budget-input">Customer budget</label><div class="budget-input"><span>$</span><input id="budget-input" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" placeholder="Optional" value="${budget === null ? "" : budget}"></div><p class="budget-message ${overBudget || summary.hasIncompletePricing ? "over" : ""}">${budgetMessage}</p></section>
-      <section class="order-summary"><div><span>Reference subtotal</span><strong>${money(summary.grossSubtotal)}</strong></div><div class="sale-discount"><span>Thanksgiving sale (15%)</span><strong>−${money(summary.discount)}</strong></div><div><span>Discounted subtotal</span><strong>${money(summary.subtotal)}</strong></div><div><span>Demo tax (${(TAX_RATE * 100).toFixed(1)}%)</span><strong>${money(summary.tax)}</strong></div><div class="order-total"><span>${summary.hasIncompletePricing ? "Total incomplete" : "Total"}</span><strong>${money(summary.total)}</strong></div>${summary.hasIncompletePricing ? `<p class="incomplete-price-note">A selected product is missing reference pricing.</p>` : ""}</section>`;
+      <section class="order-summary"><div><span>Reference subtotal</span><strong>${money(summary.grossSubtotal)}</strong></div><div class="sale-discount"><span>Black Friday sale (15%)</span><strong>−${money(summary.discount)}</strong></div><div><span>Discounted subtotal</span><strong>${money(summary.subtotal)}</strong></div><div><span>Demo tax (${(TAX_RATE * 100).toFixed(1)}%)</span><strong>${money(summary.tax)}</strong></div><div class="order-total"><span>${summary.hasIncompletePricing ? "Total incomplete" : "Total"}</span><strong>${money(summary.total)}</strong></div>${summary.hasIncompletePricing ? `<p class="incomplete-price-note">A selected product is missing reference pricing.</p>` : ""}</section>`;
     const placeOrder = document.getElementById("place-order");
     if (placeOrder) placeOrder.disabled = !summary.items.length || overBudget || summary.hasIncompletePricing || checkoutSubmitting;
   }
@@ -403,7 +403,7 @@
       ...order.items.map(function (item) { return item.quantity + " × " + item.name + " — " + money(orderCore.hasPrice(item.unitPrice) ? item.unitPrice * item.quantity : null); }),
       "",
       "Retail reference subtotal: " + money(order.grossSubtotal || order.subtotal),
-      "Thanksgiving discount: -" + money(order.discount || 0),
+      "Sale discount: -" + money(order.discount || 0),
       "Discounted subtotal: " + money(order.subtotal),
       "Demo tax: " + money(order.tax),
       "Total: " + money(order.total),
