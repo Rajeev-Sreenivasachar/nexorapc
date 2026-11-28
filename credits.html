@@ -9,48 +9,57 @@
   <link rel="icon" href="assets/images/favicon.svg?v=20261107-2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/images/app-icon-192.png">
   <link rel="stylesheet" href="assets/css/style.css?v=20261127-1">
+  <link rel="stylesheet" href="assets/css/credits.css?v=1">
   <title>Credits &amp; Sources | Nexora</title>
 </head>
 <body data-page="credits">
   <div data-site-header></div>
-  <main id="main-content" class="section">
-    <div class="container">
-      <header class="section-heading">
-        <div>
-          <span class="eyebrow">FBLA Introduction to Programming</span>
-          <h1>Credits &amp; Sources</h1>
-          <p>Meet the team and see the references behind Nexora’s hardware catalog and app.</p>
-        </div>
-      </header>
-      <div class="content-grid">
-        <section class="content-card">
-          <h2>Project team</h2>
-          <p>Middleton High School</p>
-          <ul>
-            <li>Rajeev Sreenivasachar, lead developer</li>
-            <li>Naitik Bhatia, developer and researcher</li>
-            <li>Rudhran Makesh, UI/UX designer</li>
-          </ul>
-          <p><a href="https://github.com/Rajeev-Sreenivasachar/nexorapc">Nexora source code</a></p>
-        </section>
-        <section class="content-card">
-          <h2>Research &amp; imagery</h2>
-          <ul>
-            <li><a href="data/price-audit.json">Retail price audit</a></li>
-            <li><a href="assets/js/compatibility-data.js?v=20261111-1">Manufacturer specification references</a></li>
-            <li><a href="https://github.com/Rajeev-Sreenivasachar/nexorapc/blob/main/IMAGE_CREDITS.md">Product image audit</a></li>
-            <li><a href="https://www.flfbla.org/fbla-event-introduction-to-programming">Florida FBLA event guidelines</a></li>
-          </ul>
-          <p>Some image records are search references. Original publishers and reuse permissions still need verification.</p>
-        </section>
-        <section class="content-card">
-          <h2>Tools &amp; assistance</h2>
-          <p>Nexora uses HTML, CSS, and JavaScript. The Windows wrapper uses Python, pywebview, PyInstaller, and Pillow. The site uses DM Sans and Space Grotesk.</p>
-          <p>Gemini powers optional online answers. AI assistance contributed to implementation, testing, and documentation.</p>
-          <p><a href="https://github.com/Rajeev-Sreenivasachar/nexorapc/blob/main/DEVELOPMENT_LOG.md">Development log and assistance details</a></p>
-        </section>
+  <main id="main-content" class="credits-page container">
+    <header class="credits-hero">
+      <div>
+        <p class="eyebrow">Middleton High School · FBLA Introduction to Programming</p>
+        <h1>Credits <span>&amp;</span> Sources</h1>
+        <p>The team behind Nexora and the research, images, and tools used to build this digital ordering prototype.</p>
       </div>
-    </div>
+      <nav aria-label="On this page">
+        <a href="#credits-team">Team</a>
+        <a href="#credits-research">Research</a>
+        <a href="#credits-tools">Tools &amp; assistance</a>
+      </nav>
+    </header>
+
+    <section class="credits-section" id="credits-team" aria-labelledby="credits-team-title">
+      <h2 id="credits-team-title">Project team</h2>
+      <ul class="credits-team">
+        <li><strong>Rajeev Sreenivasachar</strong><span>Lead developer</span></li>
+        <li><strong>Naitik Bhatia</strong><span>Developer and researcher</span></li>
+        <li><strong>Rudhran Makesh</strong><span>UI/UX designer</span></li>
+      </ul>
+    </section>
+
+    <section class="credits-section" id="credits-research" aria-labelledby="credits-research-title">
+      <h2 id="credits-research-title">Research &amp; imagery</h2>
+      <ul class="credits-sources">
+        <li><a href="data/price-audit.json">Retail price audit</a><p>Catalog prices, check dates, and retailer evidence where available. Prices are reference snapshots.</p></li>
+        <li><a href="https://github.com/Rajeev-Sreenivasachar/nexorapc/blob/main/assets/js/compatibility-data.js?plain=1">Hardware specifications</a><p>Manufacturer references used for checks such as sockets, memory types, and physical fit.</p></li>
+        <li><a href="https://github.com/Rajeev-Sreenivasachar/nexorapc/blob/main/IMAGE_CREDITS.md">Product image audit</a><p>Some records link to image searches. Original publishers and reuse permissions still need verification for those images.</p></li>
+        <li><a href="https://www.flfbla.org/fbla-event-introduction-to-programming">Florida FBLA event guidelines</a><p>The project brief and state competition requirements.</p></li>
+      </ul>
+    </section>
+
+    <section class="credits-section" id="credits-tools" aria-labelledby="credits-tools-title">
+      <h2 id="credits-tools-title">Tools &amp; assistance</h2>
+      <dl class="credits-tools">
+        <div><dt>Web app</dt><dd>HTML, CSS, and JavaScript. Typography uses DM Sans and Space Grotesk.</dd></div>
+        <div><dt>Windows wrapper</dt><dd>Python, pywebview, PyInstaller, and Pillow.</dd></div>
+        <div><dt>Online assistant</dt><dd>Gemini provides optional online answers.</dd></div>
+        <div><dt>Development assistance</dt><dd>AI assistance contributed to implementation, testing, and documentation. The development log records the scope of that work.</dd></div>
+      </dl>
+      <div class="credits-actions">
+        <a class="button button-primary" href="https://github.com/Rajeev-Sreenivasachar/nexorapc">Browse source code</a>
+        <a class="button button-secondary" href="https://github.com/Rajeev-Sreenivasachar/nexorapc/blob/main/DEVELOPMENT_LOG.md">Read the development log</a>
+      </div>
+    </section>
   </main>
   <div data-site-footer></div>
   <script src="assets/js/main.js?v=20261127-2"></script>
