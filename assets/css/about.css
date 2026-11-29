@@ -1,0 +1,31 @@
+body[data-page="about"] .section {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.about-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 1.5rem);
+}
+
+.about-feature {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .875rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.about-feature h3, .about-feature p { margin: 0; }
+.about-feature .text-link { margin-top: auto; }
+.about-workflow .text-link, .about-credits-link { font-size: .9375rem; }
+.about-scope { margin: 1.25rem 0 0; font-size: .9375rem; }
+.about-team-section { border-top: 1px solid var(--border); }
+.about-credits-link { display: inline-block; margin-top: 1.5rem; }
+
+@media (max-width: 640px) {
+  .about-feature-grid { grid-template-columns: 1fr; }
+}
