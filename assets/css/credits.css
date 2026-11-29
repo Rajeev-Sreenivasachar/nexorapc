@@ -19,7 +19,6 @@
 
 .credits-hero h1 span,
 .credits-sources a { color: var(--accent); }
-.credits-hero p { max-width: 55ch; margin: 0; }
 .credits-hero nav { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .credits-hero nav a, .credits-sources a { text-decoration: underline; text-underline-offset: .2em; }
 
@@ -31,9 +30,9 @@
 
 .credits-section h2 { margin: 0 0 1.25rem; font-size: clamp(1.45rem, 3vw, 2rem); }
 .credits-team, .credits-sources { list-style: none; margin: 0; padding: 0; }
-.credits-team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
+.credits-team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
 .credits-team li { padding: 1rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
-.credits-team span { display: block; color: var(--muted); }
+.credits-team span { display: block; color: var(--muted); font-size: .9375rem; }
 .credits-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2rem; }
 .credits-sources li { padding: 1rem 0; border-bottom: 1px solid var(--border); }
 .credits-sources a, .credits-tools dt { font-weight: 700; }
