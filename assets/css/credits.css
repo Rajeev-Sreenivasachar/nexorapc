@@ -1,6 +1,6 @@
 .credits-page {
   max-width: 1040px;
-  padding-block: clamp(3rem, 8vw, 6rem);
+  padding-block: clamp(2rem, 5vw, 4.5rem);
 }
 
 .credits-hero {
@@ -8,7 +8,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 1.5rem 3rem;
   align-items: end;
-  padding-bottom: clamp(2rem, 5vw, 3.75rem);
+  padding-bottom: clamp(1.5rem, 4vw, 2.5rem);
 }
 
 .credits-hero h1 {

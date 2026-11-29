@@ -56,7 +56,7 @@
     <div class="a11y-backdrop" id="a11y-backdrop" hidden></div>
     <section class="a11y-panel" id="a11y-panel" role="dialog" aria-modal="true" aria-labelledby="a11y-title" hidden>
       <header class="a11y-panel-header">
-        <div><span>Site preferences</span><h2 id="a11y-title">Accessibility</h2></div>
+        <h2 id="a11y-title">Accessibility</h2>
         <button type="button" class="a11y-close" id="a11y-close">Close</button>
       </header>
       <div class="a11y-panel-scroll">
@@ -80,7 +80,7 @@
         </div>
         <section class="a11y-speech" aria-labelledby="a11y-speech-title">
           <h3 id="a11y-speech-title">Text to speech</h3>
-          <p>Select text on the page, then ask your browser to read it aloud.</p>
+          <p>Select text on the page, then choose Read selection.</p>
           <div><button type="button" id="a11y-read-selection">Read selection</button><button type="button" id="a11y-stop-speech">Stop</button></div>
         </section>
         <button class="a11y-reset" id="a11y-reset" type="button">Reset all settings</button>

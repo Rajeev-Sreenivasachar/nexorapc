@@ -19,16 +19,27 @@
     if (system.price <= answers.budget) score += 18; else score -= Math.ceil((system.price - answers.budget) / 100) * 3;
     const budgetUse = system.price / answers.budget;
     if (budgetUse >= 0.72 && budgetUse <= 1) score += 6;
-    if (answers.tasks.includes("gaming")) { score += system.gaming * 4; reasons.push(system.gpu + " fits the gaming focus"); }
-    if (answers.tasks.includes("coding")) { score += system.coding * (answers.coding === "heavy" ? 5 : answers.coding === "medium" ? 3 : 2); reasons.push(system.cpu + " supports the coding workload"); }
-    if (answers.tasks.includes("creation")) { score += system.creation * 4; reasons.push(system.ram + " helps with creative multitasking"); }
-    if (answers.tasks.includes("school")) score += system.coding * 2;
-    const requiredGaming = Math.max(gameDemand(answers.games), answers.resolution === "4k" ? 5 : answers.resolution === "1440p" ? 4 : 2);
-    if (system.gaming >= requiredGaming) score += 10; else score -= (requiredGaming - system.gaming) * 6;
-    if (answers.coding === "heavy" && /32GB/.test(system.ram)) score += 7;
+    const gaming = answers.tasks.includes("gaming");
+    const coding = answers.tasks.includes("coding");
+    const creation = answers.tasks.includes("creation");
+    const school = answers.tasks.includes("school");
+    if (gaming) {
+      const requiredGaming = Math.max(gameDemand(answers.games), answers.resolution === "4k" ? 5 : answers.resolution === "1440p" ? 4 : 2);
+      score += system.gaming * 4;
+      score += system.gaming >= requiredGaming ? 10 : -(requiredGaming - system.gaming) * 6;
+      reasons.push(system.gpu + " fits the gaming focus");
+    }
+    if (coding) { score += system.coding * (answers.coding === "heavy" ? 5 : answers.coding === "medium" ? 3 : 2); reasons.push(system.cpu + " supports the coding workload"); }
+    if (creation) { score += system.creation * 4; reasons.push(system.ram + " helps with creative multitasking"); }
+    if (school) score += system.coding * 2;
+    if (coding && answers.coding === "heavy" && /32GB/.test(system.ram)) score += 7;
     if (answers.priority === "upgradeability") score += system.upgradeability * 2;
     if (answers.priority === "value" && budgetUse <= 0.85) score += 5;
-    if (answers.priority === "performance") score += system.gaming + system.coding + system.creation;
+    if (answers.priority === "performance") {
+      if (gaming) score += system.gaming;
+      if (coding || school) score += system.coding;
+      if (creation) score += system.creation;
+    }
     return { system: system, score: score, reasons: reasons.slice(0, 2) };
   }
 

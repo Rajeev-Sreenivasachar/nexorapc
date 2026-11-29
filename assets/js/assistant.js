@@ -11,7 +11,7 @@
     </button>
     <section class="ai-panel" id="ai-panel" role="dialog" aria-modal="false" aria-label="Nexora AI assistant" hidden>
       <header class="ai-panel-header">
-        <div><span class="ai-status-dot" aria-hidden="true"></span><strong>Nexora AI</strong><small>Free PC hardware guidance</small></div>
+        <strong>Nexora AI</strong>
         <button type="button" id="ai-close" aria-label="Close AI assistant">×</button>
       </header>
       <div class="ai-quick-prompts" aria-label="Suggested questions">

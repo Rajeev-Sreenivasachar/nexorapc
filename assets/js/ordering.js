@@ -118,20 +118,20 @@
     <div class="app-backdrop drawer-backdrop" id="cart-backdrop" hidden>
       <aside class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title">
         <header class="drawer-header">
-          <div><span class="eyebrow">Digital order</span><h2 id="cart-title">Your cart</h2></div>
+          <h2 id="cart-title">Your cart</h2>
           <button class="dialog-close" type="button" data-close-dialog aria-label="Close cart">×</button>
         </header>
         <div class="drawer-scroll">
           <div id="cart-content"></div>
           <form class="checkout-form" id="checkout-form" novalidate>
-            <div class="checkout-heading"><span class="eyebrow">Customer details</span><h3>Place your order</h3></div>
+            <div class="checkout-heading"><h3>Checkout</h3></div>
             <label>Full name<input id="customer-name" name="customerName" type="text" minlength="2" maxlength="60" autocomplete="name" required></label>
             <label>Email<input id="customer-email" name="customerEmail" type="email" maxlength="100" autocomplete="email" required></label>
             <label>Fulfillment<select id="fulfillment-method" name="fulfillment"><option value="Store pickup">Store pickup</option><option value="Local delivery">Local delivery</option></select></label>
             <label>Order notes<textarea id="order-notes" name="notes" maxlength="240" rows="3" placeholder="Optional build or pickup notes"></textarea></label>
             <p class="form-error" id="checkout-error" role="alert" hidden></p>
             <button class="button button-primary checkout-button" id="place-order" type="submit">Place demo order</button>
-            <p class="checkout-disclaimer">Demo prices and inventory. Orders stay in this browser and can disappear if site data is cleared. Use sample contact details. No payment or fulfillment occurs.</p>
+            <p class="checkout-disclaimer">Use sample contact details. Demo orders are saved in this browser. No payment or fulfillment.</p>
           </form>
         </div>
       </aside>
@@ -139,7 +139,7 @@
     <div class="app-backdrop" id="orders-backdrop" hidden>
       <section class="orders-dialog app-dialog" role="dialog" aria-modal="true" aria-labelledby="orders-title">
         <header class="drawer-header">
-          <div><span class="eyebrow">Saved locally</span><h2 id="orders-title">Order center</h2></div>
+          <h2 id="orders-title">Your orders</h2>
           <button class="dialog-close" type="button" data-close-dialog aria-label="Close order center">×</button>
         </header>
         <div class="orders-list" id="orders-list"></div>
@@ -148,11 +148,11 @@
     <div class="app-backdrop" id="admin-backdrop" hidden>
       <section class="admin-dialog app-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-title">
         <header class="drawer-header">
-          <div><span class="eyebrow">Browser-only prototype</span><h2 id="admin-title">Demo order dashboard</h2></div>
+          <h2 id="admin-title">Order dashboard</h2>
           <button class="dialog-close" type="button" data-close-dialog aria-label="Close demo admin dashboard">×</button>
         </header>
         <div class="admin-content">
-          <p class="admin-disclosure">This is a local demo for judging. It has no login, payment system, or shared business database.</p>
+          <p class="admin-disclosure">This dashboard uses demo orders stored in this browser.</p>
           <div class="admin-filters"><label>Search orders<input id="admin-search" type="search" placeholder="Order ID, name, or email"></label><label>Status<select id="admin-status"><option value="all">All statuses</option></select></label></div>
           <div class="admin-filters">
             <label>From date<input id="report-from" type="date"></label>
@@ -265,8 +265,7 @@
           <div class="detail-price-row"><strong>${salePrice === null ? money(product.price) : `<s>${money(product.price)}</s><span class="detail-sale-price">${money(salePrice)}</span>`}</strong><span>${salePrice === null ? "Exact price not confirmed" : "15% sale price"}</span></div>
           <div class="inventory-status ${remaining > 0 ? "available" : "unavailable"}">${remaining > 0 ? remaining + " available in demo inventory" : "Currently unavailable"}</div>
           <div class="detail-panel"><h3>Check before ordering</h3><ul>${checks}</ul></div>
-          <div class="detail-panel"><h3>Structured specifications</h3>${specRows || arrayRows ? `<dl>${specRows}${arrayRows}</dl>` : `<p>Detailed compatibility specifications have not been verified for this exact model.</p>`}${evidence ? `<p class="spec-date">Last checked ${escapeHtml(technicalSpecs.lastVerified)}.</p><ul class="spec-sources">${evidence}</ul>` : ""}</div>
-          <div class="detail-panel"><h3>Catalog details</h3><dl><div><dt>Brand</dt><dd>${escapeHtml(product.brand)}</dd></div><div><dt>Category</dt><dd>${escapeHtml(product.category)}</dd></div><div><dt>Performance tier</dt><dd>${escapeHtml(product.tier)}</dd></div><div><dt>Model ID</dt><dd>${escapeHtml(product.id)}</dd></div></dl></div>
+          <div class="detail-panel"><h3>Specifications</h3>${specRows || arrayRows ? `<dl>${specRows}${arrayRows}</dl>` : `<p>Detailed compatibility specifications have not been verified for this exact model.</p>`}${evidence ? `<p class="spec-date">Last checked ${escapeHtml(technicalSpecs.lastVerified)}.</p><ul class="spec-sources">${evidence}</ul>` : ""}</div>
           <button class="button button-primary detail-add-button" type="button" data-add-product="${escapeHtml(product.id)}" ${remaining <= cartQuantity(product.id) ? "disabled" : ""}>${remaining === 0 ? "Unavailable" : "Add to cart"}</button>
         </div>
       </div>`;
@@ -382,7 +381,7 @@
         : overBudget ? "Over budget by " + money(summary.total - budget) + "."
           : "Within budget by " + money(budget - summary.total) + ".";
     cartContent.innerHTML = `
-      ${summary.items.length ? `<div class="cart-items">${itemRows}</div>` : `<div class="empty-cart"><strong>Your cart is empty.</strong><p>Choose a product card to view details, then add it to your order.</p></div>`}
+      ${summary.items.length ? `<div class="cart-items">${itemRows}</div>` : `<div class="empty-cart"><strong>Your cart is empty.</strong><p>Add parts from the shop to check your build.</p></div>`}
       <section class="build-checklist"><div class="section-mini-heading"><div><span class="eyebrow">Full PC checklist</span><h3>${completedCategories} of ${requiredBuildCategories.length} core parts</h3></div><strong>${Math.round(completedCategories / requiredBuildCategories.length * 100)}%</strong></div><ul>${buildChecklist(summary.items)}</ul></section>
       ${renderCompatibility(summary.items)}
       <section class="budget-panel"><label for="budget-input">Customer budget</label><div class="budget-input"><span>$</span><input id="budget-input" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" placeholder="Optional" value="${budget === null ? "" : budget}"></div><p class="budget-message ${overBudget || summary.hasIncompletePricing ? "over" : ""}">${budgetMessage}</p></section>
@@ -429,14 +428,15 @@
 
   function renderOrders() {
     if (!orders.length) {
-      ordersList.innerHTML = `<div class="empty-orders"><strong>No saved orders yet.</strong><p>Completed demo orders will appear here for review and cancellation.</p></div>`;
+      ordersList.innerHTML = `<div class="empty-orders"><strong>No saved orders yet.</strong><p>Place a demo order to view it here.</p></div>`;
       return;
     }
     ordersList.innerHTML = orders.map(function (order) {
       const itemRows = order.items.map(function (item) { return `<li><span>${item.quantity} × ${escapeHtml(item.name)}</span><strong>${money(orderCore.hasPrice(item.unitPrice) ? item.unitPrice * item.quantity : null)}</strong></li>`; }).join("");
+      const itemCount = order.items.reduce(function (total, item) { return total + item.quantity; }, 0);
       return `<article class="saved-order">
         <header><div><span class="order-id">${escapeHtml(order.id)}</span><h3>${escapeHtml(order.customer.name)}</h3><p>${new Date(order.createdAt).toLocaleString()} · ${escapeHtml(order.fulfillment)}</p></div><span class="order-status ${order.status.toLowerCase()}">${escapeHtml(order.status)}</span></header>
-        <details><summary>Review ${order.items.reduce(function (total, item) { return total + item.quantity; }, 0)} items</summary><ul>${itemRows}</ul><div class="saved-order-total"><span>Order total</span><strong>${money(order.total)}</strong></div>${order.notes ? `<p class="order-notes">${escapeHtml(order.notes)}</p>` : ""}</details>
+        <details><summary>Review ${itemCount} ${itemCount === 1 ? "item" : "items"}</summary><ul>${itemRows}</ul><div class="saved-order-total"><span>Order total</span><strong>${money(order.total)}</strong></div>${order.notes ? `<p class="order-notes">${escapeHtml(order.notes)}</p>` : ""}</details>
         <footer><button type="button" data-download-order="${escapeHtml(order.id)}">Download receipt</button>${order.status !== "Cancelled" && order.status !== "Completed" ? `<button class="cancel-order" type="button" data-cancel-order="${escapeHtml(order.id)}">Cancel order</button>` : ""}</footer>
       </article>`;
     }).join("");

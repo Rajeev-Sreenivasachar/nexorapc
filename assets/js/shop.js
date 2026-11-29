@@ -95,7 +95,6 @@
     placeholder.textContent = productInitials(product.category);
     placeholder.setAttribute("aria-hidden", "true");
     const image = document.createElement("img");
-    image.src = product.image;
     image.alt = product.name;
     image.hidden = true;
     image.addEventListener("load", function () {
@@ -103,6 +102,7 @@
       placeholder.hidden = true;
     });
     image.addEventListener("error", function () { image.remove(); });
+    image.src = product.image;
     const stock = document.createElement("span");
     stock.className = "stock-badge " + (remaining > 0 ? "available" : "unavailable");
     stock.textContent = remaining > 0 ? remaining + " available" : "Unavailable";
@@ -120,13 +120,6 @@
 
     const name = document.createElement("h3");
     name.textContent = product.name;
-    const brand = document.createElement("p");
-    brand.className = "product-brand";
-    brand.textContent = product.brand;
-    const description = document.createElement("p");
-    description.className = "product-description";
-    description.textContent = product.description;
-
     const price = document.createElement("div");
     price.className = "product-price";
     if (typeof product.price === "number") {
@@ -150,10 +143,14 @@
     button.setAttribute("aria-label", button.textContent + ": " + product.name);
     button.addEventListener("click", function (event) {
       event.stopPropagation();
-      if (ordering && ordering.addToCart(product.id)) renderProducts();
+      const restoreFocus = document.activeElement === button;
+      if (!ordering || !ordering.addToCart(product.id) || !restoreFocus) return;
+      const updatedCard = grid.querySelector(`[data-product-id="${CSS.escape(product.id)}"]`);
+      const updatedButton = updatedCard?.querySelector("button:not(:disabled)");
+      (updatedButton || updatedCard)?.focus({ preventScroll: true });
     });
 
-    copy.append(meta, name, brand, description, saleNote, price);
+    copy.append(meta, name, saleNote, price);
     copy.appendChild(button);
     article.append(media, copy);
     article.addEventListener("click", function (event) {
@@ -179,7 +176,7 @@
     count.textContent = matches.length;
     empty.hidden = matches.length > 0;
     loadMore.hidden = shown.length >= matches.length || matches.length === 0;
-    loadMore.textContent = "Load more products (" + shown.length + " of " + matches.length + ")";
+    loadMore.textContent = "Load more (" + shown.length + " of " + matches.length + ")";
     if (categoryShortcuts) {
       categoryShortcuts.querySelectorAll("button").forEach(function (button) {
         const active = button.dataset.category === categoryFilter.value;
@@ -199,7 +196,7 @@
     control.addEventListener(control === search ? "input" : "change", filtersChanged);
   });
 
-  clear.addEventListener("click", function () {
+  function clearFilters() {
     search.value = "";
     categoryFilter.value = "all";
     brandFilter.value = "all";
@@ -207,7 +204,10 @@
     sort.value = "name-asc";
     filtersChanged();
     search.focus();
-  });
+  }
+
+  clear.addEventListener("click", clearFilters);
+  document.getElementById("clear-empty-filters").addEventListener("click", clearFilters);
 
   if (categoryShortcuts) {
     categoryShortcuts.addEventListener("keydown", function (event) {
@@ -226,7 +226,6 @@
       if (!button) return;
       categoryFilter.value = button.dataset.category;
       filtersChanged();
-      document.getElementById("catalog-title").scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
 

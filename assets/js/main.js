@@ -18,7 +18,7 @@
       <div class="site-header-stack">
         <div class="sale-banner">
           <div class="container sale-banner-inner">
-            <span><strong>BLACK FRIDAY SALE</strong><small>15% off every item in your demo cart.</small></span>
+            <span><strong>BLACK FRIDAY SALE</strong><small>15% off all parts · Demo pricing</small></span>
           </div>
         </div>
         <header class="site-header">
@@ -73,7 +73,6 @@
               <img class="logo-mark" src="assets/images/nexora-mark.svg?v=20261107-2" alt="" width="38" height="38">
               <span class="logo-wordmark">nexora</span>
             </a>
-            <p>A hardware parts shop experience built for FBLA.</p>
           </div>
           <nav class="footer-links" aria-label="Footer navigation">
             <a href="index.html">Home</a>

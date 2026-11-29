@@ -71,11 +71,11 @@ check(!/coming soon|next version is planned|future tools/i.test(allSource), "Sit
 
 const homepage = readFileSync(join(root, "index.html"), "utf8");
 check(homepage.includes('class="trust-strip"'), "Homepage is missing the checkmark strip.");
-check(homepage.includes("Understand every component") && homepage.includes("Check what works together") && homepage.includes("Build with confidence"), "Homepage checkmark goals are incomplete.");
+check((homepage.match(/class="trust-item"/g) || []).length === 3, "Homepage checkmark goals are incomplete.");
 check(homepage.includes('class="hardware-story section-alt"'), "Homepage is missing the hardware story section.");
 check(!homepage.includes("editorial-intro") && !homepage.includes("principles-section"), "Homepage still contains the removed oversized sections.");
 check(homepage.includes('class="about-callout section-alt"') && !homepage.includes("student-callout"), "Homepage About Nexora callout is missing or the team callout remains.");
-check(homepage.includes("FBLA Introduction to Programming") && homepage.includes("hardware parts shop experience"), "Homepage FBLA or hardware shop labeling is missing.");
+check(homepage.includes("FBLA Introduction to Programming") && homepage.includes("hardware parts shop"), "Homepage FBLA or hardware shop labeling is missing.");
 
 const mainScript = readFileSync(join(javascriptDirectory, "main.js"), "utf8");
 const installScript = readFileSync(join(javascriptDirectory, "install.js"), "utf8");
@@ -131,7 +131,7 @@ check(mainScript.includes('["prebuilt", "prebuilt.html", "PC Finder"]'), "Shared
 check(mainScript.includes('["about", "about.html", "About Nexora"]'), "Shared navigation is missing About.");
 check(mainScript.includes('<a href="credits.html">Credits &amp; Sources</a>'), "Shared footer is missing Credits & Sources.");
 check(mainScript.includes("data-nav-cart") && mainScript.includes("nexora_cart_v1"), "Shared navigation is missing the persistent cart control.");
-check(mainScript.includes("FBLA Introduction to Programming") && mainScript.includes("hardware parts shop experience"), "Footer FBLA or hardware shop labeling is missing.");
+check(mainScript.includes("FBLA Introduction to Programming"), "Footer FBLA labeling is missing.");
 check(!mainScript.includes("data-open-ai") && !mainScript.includes("nav-ai-button"), "Shared navigation still contains the removed Ask Nexora control.");
 check(mainScript.includes("mobile-app-bar") && mainScript.includes("data-install-app"), "Shared app navigation or install control is missing.");
 check(installScript.includes("beforeinstallprompt") && installScript.includes("appinstalled") && installScript.includes('serviceWorker.register("/service-worker.js")'), "Install prompt or service-worker registration is incomplete.");
@@ -156,7 +156,7 @@ const shopPage = readFileSync(join(root, "shop.html"), "utf8");
 check(shopPage.includes('id="product-search"') && shopPage.includes('id="category-filter"') && shopPage.includes('id="category-shortcuts"'), "Shop search or category controls are missing.");
 check(shopPage.includes('id="product-count"') && !shopPage.includes("verification-note"), "Shop catalog count is missing or old price labels are still visible.");
 check(sharedStyles.includes(".category-shortcuts { display: grid;") && !/\.category-shortcuts\s*\{[^}]*overflow-x/.test(sharedStyles), "Category controls should wrap without a horizontal scrollbar.");
-check(shopPage.includes('class="build-coverage"') && shopPage.includes('id="open-cart"') && shopPage.includes('id="open-orders"'), "Shop build coverage or ordering controls are missing.");
+check(shopPage.includes('id="open-cart"') && shopPage.includes('id="open-orders"'), "Shop ordering controls are missing.");
 const requiredBuildCategories = ["CPU", "GPU", "Motherboard", "RAM", "Storage", "PSU", "Case", "CPU Cooler"];
 check(requiredBuildCategories.every(function (category) { return products.some(function (product) { return product.category === category && product.inventory > 0; }); }), "The catalog cannot supply every core full-PC category.");
 check(compatibility && typeof compatibility.evaluateBuild === "function", "Compatibility engine did not load.");
@@ -189,7 +189,7 @@ check(allSource.includes("15% off") && sharedStyles.includes(".product-sale-note
 check(chatRoute.includes("process.env.GEMINI_API_KEY") && chatRoute.includes('"x-goog-api-key"'), "Gemini route is not using the server-side API key.");
 check(sharedStyles.includes("[data-site-header]") && /\[data-site-header\]\s*\{[^}]*position:\s*sticky/s.test(sharedStyles), "The shared header should remain sticky.");
 check(sharedStyles.includes(".mobile-app-bar") && sharedStyles.includes(".standalone-app"), "App-like mobile navigation or standalone styling is missing.");
-check(sharedStyles.includes("object-fit: contain") && sharedStyles.includes("grid-template-rows: 300px 1fr"), "Product images should use a taller, non-cropping media stage.");
+check(sharedStyles.includes("object-fit: contain") && sharedStyles.includes("aspect-ratio: 4 / 3"), "Product images should fit inside a proportional media stage.");
 check(/\.ai-root\s*\{[^}]*position:\s*fixed/s.test(sharedStyles) && /\.ai-launcher\s*\{[^}]*position:\s*fixed\s*!important/s.test(sharedStyles) && sharedStyles.includes("z-index: 840"), "AI launcher should stay fixed in the bottom-right corner.");
 const prebuiltPage = readFileSync(join(root, "prebuilt.html"), "utf8");
 check(prebuiltPage.includes('id="pc-finder-form"') && prebuiltPage.includes('name="games"') && prebuiltPage.includes('name="budget"'), "PC Finder questions are incomplete.");

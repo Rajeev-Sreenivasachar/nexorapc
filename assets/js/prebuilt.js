@@ -9,6 +9,23 @@
   const resetButton = document.getElementById("finder-reset");
   if (!form || !results || !systems.length || !finderCore) return;
 
+  const workloadQuestions = form.querySelectorAll("[data-finder-task]");
+  const error = form.querySelector(".finder-error");
+
+  function updateQuestions() {
+    const tasks = selectedValues("task");
+    workloadQuestions.forEach(function (question) {
+      question.hidden = !tasks.includes(question.dataset.finderTask);
+      question.disabled = question.hidden;
+    });
+    if (tasks.length) error.hidden = true;
+  }
+
+  form.addEventListener("change", function (event) {
+    if (event.target.name === "task") updateQuestions();
+  });
+  updateQuestions();
+
   function money(value) {
     return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
   }
@@ -21,15 +38,14 @@
     const system = result.system;
     const overBudget = system.price > Number(form.elements.budget.value);
     return `<article class="prebuilt-result ${index === 0 ? "best-match" : ""}">
-      <div class="prebuilt-result-top"><span class="prebuilt-rank">${index === 0 ? "Best match" : "Alternative " + index}</span><span>${system.id}</span></div>
+      <div class="prebuilt-result-top"><span class="prebuilt-rank">${index === 0 ? "Best match" : "Alternative " + index}</span></div>
       <div class="prebuilt-tower" data-accent="${system.accent}" aria-hidden="true"><span></span><i></i><i></i><i></i></div>
       <h3>${system.name}</h3><p class="prebuilt-model">${system.model}</p>
       <strong class="prebuilt-price">${money(system.price)}</strong>
-      <p class="prebuilt-budget-note ${overBudget ? "over" : ""}">${overBudget ? "Closest match above your budget" : "Fits your selected budget"}</p>
+      <p class="prebuilt-budget-note ${overBudget ? "over" : ""}">${overBudget ? "Above your budget" : "Within budget"}</p>
       <dl><div><dt>CPU</dt><dd>${system.cpu}</dd></div><div><dt>GPU</dt><dd>${system.gpu}</dd></div><div><dt>Memory</dt><dd>${system.ram}</dd></div><div><dt>Storage</dt><dd>${system.storage}</dd></div></dl>
-      <ul>${result.reasons.map(function (reason) { return `<li>${reason}</li>`; }).join("")}</ul>
-      <p class="prebuilt-source">${system.pricingNote}. Final part choices and totals may vary.</p>
-      <a class="button ${index === 0 ? "button-primary" : "button-secondary"}" href="shop.html">Browse matching parts →</a>
+      ${result.reasons.length ? `<ul>${result.reasons.map(function (reason) { return `<li>${reason}</li>`; }).join("")}</ul>` : ""}
+      <a class="button ${index === 0 ? "button-primary" : "button-secondary"}" href="shop.html">Shop PC parts →</a>
     </article>`;
   }
 
@@ -37,10 +53,10 @@
     event.preventDefault();
     const tasks = selectedValues("task");
     if (!tasks.length) {
-      form.querySelector(".finder-error").hidden = false;
+      error.hidden = false;
       return;
     }
-    form.querySelector(".finder-error").hidden = true;
+    error.hidden = true;
     const answers = {
       tasks: tasks,
       games: form.elements.games.value.trim(),
@@ -50,7 +66,7 @@
       budget: Number(form.elements.budget.value)
     };
     const choices = finderCore.rankSystems(systems, answers, 3);
-    summary.innerHTML = `<span class="eyebrow">Your match</span><h2>${choices[0].system.name}</h2><p>Based on ${tasks.join(", ")}, ${answers.resolution} gaming, and a budget up to ${money(answers.budget)}. Recommendations use fixed rules, not a made-up AI score.</p>`;
+    summary.innerHTML = `<h2>Recommended PCs</h2><p>Budget up to ${money(answers.budget)}</p>`;
     results.innerHTML = choices.map(card).join("");
     document.getElementById("finder-output").hidden = false;
     document.getElementById("finder-output").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -58,6 +74,8 @@
 
   resetButton.addEventListener("click", function () {
     form.reset();
+    updateQuestions();
+    error.hidden = true;
     document.getElementById("finder-output").hidden = true;
     form.scrollIntoView({ behavior: "smooth", block: "start" });
   });

@@ -75,6 +75,11 @@ const recommendations = finder.NEXORA_PREBUILT_CORE.rankSystems(finder.NEXORA_PR
 check(recommendations.length === 3 && recommendations.every(function (entry) { return entry.system.price <= 2200; }), "PC Finder did not return three in-budget recommendations.");
 check(recommendations[0].system.gaming >= 4 && recommendations[0].system.coding >= 4, "PC Finder ignored the heavy gaming and coding profile.");
 
+const codingOnly = { ...finderAnswers, tasks: ["coding"] };
+const scoreFinder = finder.NEXORA_PREBUILT_CORE.scoreSystem;
+const testSystem = finder.NEXORA_PREBUILTS[0];
+check(scoreFinder(testSystem, codingOnly).score === scoreFinder({ ...testSystem, gaming: 0 }, codingOnly).score, "PC Finder should ignore gaming performance for a coding-only profile.");
+
 const workerEvents = {};
 const shell = new Map();
 let available = true;

@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_VERSION = "nexora-app-v12";
+const CACHE_VERSION = "nexora-app-v13";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -9,10 +9,10 @@ const APP_SHELL = [
   "/about.html",
   "/credits.html",
   "/manifest.webmanifest",
-  "/assets/css/style.css?v=20261127-1",
-  "/assets/css/credits.css?v=1",
+  "/assets/css/style.css?v=20261128-1",
+  "/assets/css/credits.css?v=2",
   "/data/price-audit.json",
-  "/assets/js/main.js?v=20261127-2",
+  "/assets/js/main.js?v=20261128-1",
   "/assets/js/install.js?v=20261109-1",
   "/assets/js/products.js?v=20261108-1",
   "/assets/js/pricing-data.js?v=20261111-3",
@@ -20,13 +20,13 @@ const APP_SHELL = [
   "/assets/js/compatibility.js?v=20261127-1",
   "/assets/js/catalog-core.js?v=20261111-1",
   "/assets/js/ordering-core.js?v=20261127-1",
-  "/assets/js/ordering.js?v=20261127-3",
-  "/assets/js/shop.js?v=20261127-1",
+  "/assets/js/ordering.js?v=20261128-1",
+  "/assets/js/shop.js?v=20261128-1",
   "/assets/js/prebuilt-data.js?v=20261111-3",
-  "/assets/js/prebuilt-core.js?v=20261111-1",
-  "/assets/js/prebuilt.js?v=20261111-2",
-  "/assets/js/assistant.js?v=20261127-1",
-  "/assets/js/accessibility.js?v=20261107-1",
+  "/assets/js/prebuilt-core.js?v=20261128-1",
+  "/assets/js/prebuilt.js?v=20261128-1",
+  "/assets/js/assistant.js?v=20261128-1",
+  "/assets/js/accessibility.js?v=20261128-1",
   "/assets/images/nexora-mark.svg?v=20261107-2",
   "/assets/images/favicon.svg?v=20261107-2",
   "/assets/images/app-icon-192.png",
